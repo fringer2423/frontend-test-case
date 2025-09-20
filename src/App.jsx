@@ -1,7 +1,22 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, memo } from 'react'
 import { Provider, useSelector, useDispatch } from 'react-redux'
-import { store, setProducts, setUser, setLoading } from './store/store'
-
+import { 
+  store, 
+  setProducts, 
+  setUser, 
+  setLoading, 
+  addToCart, 
+  removeFromCart, 
+  updateQuantity, 
+  clearCart,
+  selectProducts, 
+  selectLoading, 
+  selectError,
+  selectCart, 
+  selectCartCount, 
+  selectTotalPrice,
+  selectUser
+} from './store/store'
 import './App.css'
 
 function App() {
@@ -18,10 +33,39 @@ function App() {
   )
 }
 
-function ProductList() {
+const Header = memo(function Header() {
   const dispatch = useDispatch()
-  const products = useSelector((state) => state.app.products)
-  const loading = useSelector((state) => state.app.loading)
+  const user = useSelector(selectUser)
+  
+  useEffect(() => {
+    setTimeout(() => {
+      dispatch(setUser({ 
+        id: 1, 
+        name: 'Иван Иванов', 
+        email: 'ivan@example.com' 
+      }))
+    }, 500)
+  }, [dispatch])
+
+  return (
+    <header className="header">
+      <h1>🛒 Интернет-магазин</h1>
+      <div className="user-info">
+        {user ? (
+          <span>Привет, {user.name}!</span>
+        ) : (
+          <span>Загрузка...</span>
+        )}
+      </div>
+    </header>
+  )
+})
+
+const ProductList = memo(function ProductList() {
+  const dispatch = useDispatch()
+  const products = useSelector(selectProducts)
+  const loading = useSelector(selectLoading)
+  const error = useSelector(selectError)
   
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
@@ -29,46 +73,67 @@ function ProductList() {
   const [showFilters, setShowFilters] = useState(false)
 
   useEffect(() => {
-    dispatch(setLoading(true))
+    const loadProducts = async () => {
+      try {
+        dispatch(setLoading(true))
+        
+        //для обращения к api
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        
+        const mockProducts = [
+          { id: 1, name: 'iPhone 14', price: 799, category: 'phones', image: 'https://via.placeholder.com/200', description: 'Новейший iPhone' },
+          { id: 2, name: 'Samsung Galaxy S23', price: 699, category: 'phones', image: 'https://via.placeholder.com/200', description: 'Флагман Samsung' },
+          { id: 3, name: 'MacBook Pro', price: 1999, category: 'laptops', image: 'https://via.placeholder.com/200', description: 'Мощный ноутбук Apple' },
+          { id: 4, name: 'Dell XPS 13', price: 1299, category: 'laptops', image: 'https://via.placeholder.com/200', description: 'Премиум ноутбук Dell' },
+          { id: 5, name: 'iPad Air', price: 599, category: 'tablets', image: 'https://via.placeholder.com/200', description: 'Планшет Apple' },
+          { id: 6, name: 'Samsung Galaxy Tab', price: 399, category: 'tablets', image: 'https://via.placeholder.com/200', description: 'Планшет Samsung' }
+        ]
+        
+        dispatch(setProducts(mockProducts))
+      } catch (err) {
+        console.error('Failed to load products:', err)
+      } finally {
+        dispatch(setLoading(false))
+      }
+    }
     
-    setTimeout(() => {
-      const mockProducts = [
-        { id: 1, name: 'iPhone 14', price: 799, category: 'phones', image: 'https://via.placeholder.com/200', description: 'Новейший iPhone' },
-        { id: 2, name: 'Samsung Galaxy S23', price: 699, category: 'phones', image: 'https://via.placeholder.com/200', description: 'Флагман Samsung' },
-        { id: 3, name: 'MacBook Pro', price: 1999, category: 'laptops', image: 'https://via.placeholder.com/200', description: 'Мощный ноутбук Apple' },
-        { id: 4, name: 'Dell XPS 13', price: 1299, category: 'laptops', image: 'https://via.placeholder.com/200', description: 'Премиум ноутбук Dell' },
-        { id: 5, name: 'iPad Air', price: 599, category: 'tablets', image: 'https://via.placeholder.com/200', description: 'Планшет Apple' },
-        { id: 6, name: 'Samsung Galaxy Tab', price: 399, category: 'tablets', image: 'https://via.placeholder.com/200', description: 'Планшет Samsung' }
-      ]
-      dispatch(setProducts(mockProducts))
-      dispatch(setLoading(false))
-    }, 1000)
+    loadProducts()
   }, [dispatch])
 
-  const filteredProducts = products.filter(product => {
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory
-    return matchesSearch && matchesCategory
-  }).sort((a, b) => {
-    if (sortBy === 'name') return a.name.localeCompare(b.name)
-    if (sortBy === 'price') return a.price - b.price
-    return 0
-  })
+  const filteredProducts = useMemo(() => {
+    return products.filter(product => {
+      const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase())
+      const matchesCategory = selectedCategory === 'all' || product.category === selectedCategory
+      return matchesSearch && matchesCategory
+    }).sort((a, b) => {
+      if (sortBy === 'name') return a.name.localeCompare(b.name)
+      if (sortBy === 'price') return a.price - b.price
+      return 0
+    })
+  }, [products, searchTerm, selectedCategory, sortBy])
 
-  const handleSearchChange = (e) => {
+  const handleSearchChange = useCallback((e) => {
     setSearchTerm(e.target.value)
-  }
+  }, [])
 
-  const handleCategoryChange = (e) => {
+  const handleCategoryChange = useCallback((e) => {
     setSelectedCategory(e.target.value)
-  }
+  }, [])
 
-  const handleSortChange = (e) => {
+  const handleSortChange = useCallback((e) => {
     setSortBy(e.target.value)
-  }
+  }, [])
+
+  const handleAddToCart = useCallback((product) => {
+    dispatch(addToCart(product))
+  }, [dispatch])
 
   if (loading) {
     return <div className="loading">Загрузка товаров...</div>
+  }
+
+  if (error) {
+    return <div className="error">Ошибка загрузки товаров: {error}</div>
   }
 
   return (
@@ -110,10 +175,7 @@ function ProductList() {
             <p>{product.description}</p>
             <div className="price">${product.price}</div>
             <button 
-              onClick={() => {
-                const action = { type: 'app/addToCart', payload: product }
-                dispatch(action)
-              }}
+              onClick={() => handleAddToCart(product)}
             >
               Добавить в корзину
             </button>
@@ -122,38 +184,38 @@ function ProductList() {
       </div>
     </div>
   )
-}
+})
 
-function Cart() {
+const Cart = memo(function Cart() {
   const dispatch = useDispatch()
-  const cart = useSelector((state) => state.app.cart)
-  const cartCount = useSelector((state) => state.app.cartCount)
-  const totalPrice = useSelector((state) => state.app.totalPrice)
+  const cart = useSelector(selectCart)
+  const cartCount = useSelector(selectCartCount)
+  const totalPrice = useSelector(selectTotalPrice)
   
   const [isOpen, setIsOpen] = useState(false)
   const [showCheckout, setShowCheckout] = useState(false)
 
-  const handleRemoveItem = (id) => {
-    dispatch({ type: 'app/removeFromCart', payload: id })
-  }
+  const handleRemoveItem = useCallback((id) => {
+    dispatch(removeFromCart(id))
+  }, [dispatch])
 
-  const handleUpdateQuantity = (id, quantity) => {
+  const handleUpdateQuantity = useCallback((id, quantity) => {
     if (quantity <= 0) {
       handleRemoveItem(id)
       return
     }
-    dispatch({ type: 'app/updateQuantity', payload: { id, quantity } })
-  }
+    dispatch(updateQuantity({ id, quantity }))
+  }, [dispatch, handleRemoveItem])
 
-  const handleCheckout = () => {
+  const handleCheckout = useCallback(() => {
     setShowCheckout(true)
     setTimeout(() => {
       alert('Заказ оформлен!')
-      dispatch({ type: 'app/clearCart' })
+      dispatch(clearCart())
       setShowCheckout(false)
       setIsOpen(false)
     }, 1000)
-  }
+  }, [dispatch])
 
   return (
     <div className="cart">
@@ -216,34 +278,6 @@ function Cart() {
       )}
     </div>
   )
-}
-
-function Header() {
-  const dispatch = useDispatch()
-  const user = useSelector((state) => state.app.user)
-  
-  useEffect(() => {
-    setTimeout(() => {
-      dispatch(setUser({ 
-        id: 1, 
-        name: 'Иван Иванов', 
-        email: 'ivan@example.com' 
-      }))
-    }, 500)
-  }, [dispatch])
-
-  return (
-    <header className="header">
-      <h1>🛒 Интернет-магазин</h1>
-      <div className="user-info">
-        {user ? (
-          <span>Привет, {user.name}!</span>
-        ) : (
-          <span>Загрузка...</span>
-        )}
-      </div>
-    </header>
-  )
-}
+})
 
 export default App
