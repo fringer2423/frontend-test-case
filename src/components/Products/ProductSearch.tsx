@@ -13,6 +13,8 @@ export const ProductSearch: FC = () => {
 
   return (
     <div className="search">
+      {" "}
+      // обертка
       <input
         type="text"
         placeholder="Поиск товаров..."

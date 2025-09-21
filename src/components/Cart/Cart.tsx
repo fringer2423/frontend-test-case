@@ -16,6 +16,7 @@ export const Cart: FC = () => {
   }, []);
 
   const handleChange = () => {
+    // handleToggle переименуй
     setIsOpen((prev) => !prev);
   };
 
@@ -27,6 +28,8 @@ export const Cart: FC = () => {
 
       {isOpen && (
         <div className="cart-dropdown">
+          {" "}
+          // компонент обертка
           <CartHeader setIsClose={handleClose} />
           <CartList />
           <CartFooter setIsClose={handleClose} />

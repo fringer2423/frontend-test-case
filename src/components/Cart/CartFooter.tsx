@@ -29,9 +29,10 @@ export const CartFooter: FC<TProps> = ({ setIsClose }) => {
       <button
         className="checkout-btn"
         onClick={handleCheckout}
-        disabled={cart.length === 0 || showCheckout}
+        disabled={cart.length === 0 || showCheckout} // тоже в переменную
       >
-        {showCheckout ? "Оформляем..." : "Оформить заказ"}
+        {showCheckout ? "Оформляем..." : "Оформить заказ"} // можно вынести в
+        переменную
       </button>
     </div>
   );

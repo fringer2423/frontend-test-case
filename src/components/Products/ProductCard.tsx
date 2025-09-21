@@ -13,7 +13,7 @@ interface IProps {
 
 export const ProductCard: FC<IProps> = ({ product }) => {
   const dispatch = useAppDispatch();
-  const cart = useSelector(selectCart);
+  const cart = useSelector(selectCart); // не ипспольщуешь
   const { id, image, name, description, price } = product;
   const quantityInCart =
     useSelector((state: RootState) => selectCartItemById(state, product.id))

@@ -16,10 +16,14 @@ export const ButtonQuantityControls: FC<IProps> = ({
   return (
     <div className="quantity-controls">
       <button onClick={onDecrease}>
+        {" "}
+        // кнопка компонент нид
         <Minus size={16} />
       </button>
       <span>{quantity}</span>
       <button onClick={onIncrease}>
+        {" "}
+        // type='button'
         <Plus size={16} />
       </button>
     </div>

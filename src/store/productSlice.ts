@@ -55,7 +55,8 @@ export const productSlice = createSlice({
     },
   },
 });
-
+/// селекторы вынеси в файлик selector
+// каждый slice папка в ней selector slice types
 export const selectProducts = (state: RootState) => state.products.products;
 export const selectSearchTerm = (state: RootState) => state.products.searchTerm;
 export const selectSelectedCategory = (state: RootState) =>
